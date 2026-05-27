@@ -9,6 +9,7 @@ ALLOWED_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"]
 def get_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("url", help="Type the url of the website you want images from")
+    parser.add_argument("-o", "--output", default="download_image", help="The folder you want the images downloaded to")
     return parser.parse_args()
 
 
@@ -30,6 +31,26 @@ def get_image_urls(soup, base_url):
             img_urls.append(image_url)
 
     return img_urls
+
+def get_unique_path(folder, filename):
+    file_path = folder / filename
+
+    if not file_path.exists():
+        return file_path
+
+stem = Path(filename).stem
+suffix = Path(filename).suffix
+
+counter = 1
+
+while True:
+    new_filename = f"{stem}_{counter}{suffix}"
+    new_path = folder / new_filename
+
+    if not new_path.exists():
+        return new_path
+
+    counter += 1
 
 def get_filename(image_url):
     parsed_url = urlparse(image_url)
@@ -53,7 +74,7 @@ def download_image(image_url, folder):
     response = requests.get(image_url)
     response.raise_for_status()
 
-    file_path = folder / filename
+    file_path = get_unique_path(folder, filename)
     file_path.write_bytes(response.content)
 
     print("Saved:", file_path)
@@ -61,7 +82,7 @@ def download_image(image_url, folder):
 def main():
     args = get_args()
 
-    folder = Path("download_image")
+    folder = Path(args.output)
     folder.mkdir(exist_ok=True)
 
     soup = get_soup(args.url)
